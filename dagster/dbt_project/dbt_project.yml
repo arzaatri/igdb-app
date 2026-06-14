@@ -1,0 +1,20 @@
+name: 'igdb_project'
+version: '1.0.0'
+config-version: 2
+
+# This matches the profile name in your profiles.yml
+profile: 'igdb_project'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+
+models:
+  igdb_project:
+    # This applies settings to everything in models/silver/
+    silver:
+      +materialized: table
+      +schema: silver # Autoamtically creates a silver shema, keeping it separate from Gold data
+      +group: transformation

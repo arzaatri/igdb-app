@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: dagster
+    tables:
+      - name: raw_igdb_games
+        # This is the crucial part:
+        external_location: "s3://lakehouse/bronze/igdb/raw_igdb_games.json"
+        config:
+          # This tells dbt-duckdb to use 'read_json_auto' 
+          # instead of 'SELECT * FROM table'
+          options:
+            format: 'json'

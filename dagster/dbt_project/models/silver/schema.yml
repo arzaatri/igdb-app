@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: stg_hidden_gems
+    description: "High-rated games with low visibility."
+    columns:
+      - name: game_id
+        tests:
+          - unique
+          - not_null
+      - name: rating
+        tests:
+          - accepted_values: {values: [80, 100], quote: false} # Logic: Must be >= 80
+      - name: name
+        tests:
+          - not_null

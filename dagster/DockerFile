@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y libpq-dev gcc
+
+# Set up Dagster environment
+ENV DAGSTER_HOME=/opt/dagster/dagster_home
+ENV DBT_PROFILES_DIR=/opt/dagster/dbt_project/
+ENV DBT_PROJECT_DIR=/opt/dagster/dbt_project/
+RUN mkdir -p $DAGSTER_HOME
+
+# Install Python packages
+RUN pip install \
+    dagster \
+    dagit \
+    dagster-aws \ 
+    pandas \
+    requests \
+    duckdb \
+    dbt-core \
+    dbt-duckdb \
+    dagster-dbt \
+    boto3
+
+WORKDIR /opt/dagster
+COPY . .
+RUN mkdir /opt/dagster/data
+RUN dbt compile
+
+# Start the Dagster webserver
+#CMD ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000"]
+CMD ["dagster", "dev", "-h", "0.0.0.0", "-p", "3000", "-m", "igdb_hidden_gems"]

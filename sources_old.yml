@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: dagster # This must match the name in your dbt asset definition
+    schema: dagster # This matches the middle part of "memory"."dagster"."raw_igdb_games"
+    loader: dagster
+    meta:
+      dagster:
+        asset_key_prefix: ["dagster"] # Keeps lineage happy
+    tables:
+      - name: raw_igdb_games
+        external_location: "s3://lakehouse/bronze/igdb/raw_igdb_games.json"
+        config:
+          materialized: external 
+          format: json

@@ -1,0 +1,48 @@
+services:
+  # Local S3 Storage (MinIO)
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000" # API port
+      - "9001:9001" # Web UI port
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - ./minio_data:/data
+    command: server /data --console-address ":9001"
+
+  # The Orchestrator (Dagster)
+  dagster:
+    build: 
+      context: ./dagster # When the DockerFile runs, its context will be rooted at .dagster. It will not look any further up the tree
+      dockerfile: ./DockerFile
+    ports:
+      - "3000:3000"
+    env_file:
+      "./dagster/.env"
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+    #volumes:
+    #  - ./dagster/app:/opt/dagster/app
+    #  - ./dagster/dbt_project:/opt/dagster/dbt_project # Mount the root so dbt files are visible
+    #  - ./dagster/dagster_home:/opt/dagster/dagster_home
+    depends_on:
+      - minio
+
+  minio-create-bucket:
+    image: minio/mc
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+    # Note the double $$. This is a Docker quirk, telling docker to pass a $ to shell rather than evaluating here
+    entrypoint: >
+      /bin/sh -c "
+      until (/usr/bin/mc alias set myminio http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD}) do echo '...waiting for minio...' && sleep 1; done;
+      /usr/bin/mc mb myminio/lakehouse || true;
+      exit 0;
+      "
